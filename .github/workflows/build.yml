@@ -1,0 +1,96 @@
+# Builds the Paper Watch installers on GitHub's own Windows computers.
+#   * every push to main and every pull request: the installers appear under the run's "Artifacts"
+#   * pushing a tag like v1.3.0 (or publishing a release with that tag): the installers are attached to the
+#     GitHub Release, so the website's "Download" buttons (releases/latest/download/...) pick them up
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    # ARM64 depends on every Python package having an ARM64 build; if one doesn't, the x64 installer still
+    # works on ARM laptops (Windows 11 runs x64 programs under emulation), so an ARM64 failure doesn't block a release
+    continue-on-error: ${{ matrix.arch == 'arm64' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            suffix: ''
+            inno: x64compatible
+          - arch: arm64
+            runner: windows-11-arm
+            suffix: '-arm64'
+            inno: arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+
+      - name: Check the version number
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path app.py -Pattern 'APP_VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          "Paper Watch $v"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            Write-Error "The tag ${{ github.ref_name }} doesn't match APP_VERSION $v in app.py. Change one of them."
+          }
+
+      - name: Install the components
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-desktop.txt pyinstaller
+
+      - name: Add Paper Watch's own window (WebView2)
+        continue-on-error: true      # without it the app opens in an Edge/Chrome app window instead
+        shell: pwsh
+        run: python -m pip install "pywebview>=5.0"
+
+      - name: Build the program
+        shell: pwsh
+        run: python -m PyInstaller --noconfirm --clean --log-level WARN --distpath . --workpath .build paperwatch.spec
+
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path PaperWatch -DestinationPath "PaperWatch-portable${{ matrix.suffix }}.zip" -Force
+
+      - name: Get Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DArch=${{ matrix.inno }}" "/FPaperWatch-Setup${{ matrix.suffix }}" installer.iss
+          Get-Item "PaperWatch-Setup${{ matrix.suffix }}.exe" | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaperWatch-windows-${{ matrix.arch }}
+          path: |
+            PaperWatch-Setup${{ matrix.suffix }}.exe
+            PaperWatch-portable${{ matrix.suffix }}.zip
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            PaperWatch-Setup${{ matrix.suffix }}.exe
+            PaperWatch-portable${{ matrix.suffix }}.zip
