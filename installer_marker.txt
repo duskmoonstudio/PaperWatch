@@ -1,0 +1,1 @@
+Installed with PaperWatch-Setup.exe. Paper Watch keeps its data in %LOCALAPPDATA%\PaperWatch\data.

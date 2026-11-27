@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Watch</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#fffdf9; --ink:#1d2328; --muted:#58616a; --line:#e3ded4;
+  --accent:#1f6f6a; --accent-ink:#fff; --accent-soft:#e2efed; --warn:#8a5208; --warn-soft:#f8ecd9;
+  --bad:#a33a2e; --bad-soft:#f7e2de; --good:#276b34; --good-soft:#e1f0e3; --chip:#efebe3;
+  --shadow:0 1px 2px rgba(30,25,15,.06),0 4px 14px rgba(30,25,15,.05);
+  --serif:"Source Serif 4",Georgia,serif; --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15191c; --panel:#1d2226; --ink:#e7e4de; --muted:#9aa3ab; --line:#2e353a;
+  --accent:#4fb3a9; --accent-ink:#0d1a19; --accent-soft:#1f3532; --warn:#e0a24f; --warn-soft:#3a2d1a;
+  --bad:#e47b6c; --bad-soft:#3b2421; --good:#79c287; --good-soft:#1f3324; --chip:#262c31;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;background:var(--panel)}
+.brand{font-family:var(--serif);font-size:21px;font-weight:600;padding:0 8px 14px;display:flex;align-items:center;gap:8px}
+.brand svg{color:var(--accent)}
+.navitem{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.navitem:hover{background:var(--chip)}
+.navitem.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.navitem .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:11px;font-weight:600;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:0 7px;min-width:20px;text-align:center}
+.sect{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:16px 10px 6px}
+.spin{width:12px;height:12px;border:2px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.side-foot{margin-top:18px;padding:0 4px}
+main{padding:22px 28px 60px;max-width:1100px;width:100%}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{border-color:transparent;background:none}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{font-family:var(--serif);font-weight:600;font-size:28px;margin:0 0 6px;line-height:1.2}
+.sub{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--chip);border-radius:20px;padding:2px 10px;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.chip button{border:0;background:none;cursor:pointer;color:var(--muted);padding:0;font-size:14px;line-height:1}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.progress.paused{background:var(--warn-soft);color:var(--warn)}
+.progress{margin:16px 0 0;background:var(--accent-soft);color:var(--accent);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:500}
+.toolbar{display:flex;gap:10px;align-items:center;margin:20px 0 14px;flex-wrap:wrap}
+.tabs{display:flex;background:var(--chip);border-radius:9px;padding:3px}
+.tab{border:0;background:none;padding:5px 12px;border-radius:7px;cursor:pointer;color:var(--muted)}
+.tab.active{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font-weight:500}
+.search{flex:1;min-width:180px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow);position:relative}
+.card.unread::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--accent)}
+.card-top{display:flex;gap:12px;align-items:flex-start}
+.score{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--chip);color:var(--muted)}
+.score.hi{background:var(--good-soft);color:var(--good)} .score.mid{background:var(--warn-soft);color:var(--warn)}
+.title{font-family:var(--serif);font-size:17.5px;font-weight:600;line-height:1.3;cursor:pointer;margin:0}
+.title:hover{color:var(--accent)}
+.meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+.star{border:0;background:none;cursor:pointer;font-size:18px;color:var(--muted);padding:0 2px;line-height:1}
+.star.on{color:#d49b1a}
+.pill{font-size:11.5px;font-weight:600;border-radius:5px;padding:1px 7px;margin-right:6px;display:inline-block}
+.pill.full{background:var(--good-soft);color:var(--good)} .pill.abs{background:var(--warn-soft);color:var(--warn)}
+.pill.none{background:var(--bad-soft);color:var(--bad)} .pill.wait{background:var(--chip);color:var(--muted)}
+.summary{margin:10px 0 0;color:var(--ink)}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.details{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;display:none}
+.card.open .details{display:block}
+.card.open .clamp{-webkit-line-clamp:unset}
+.fields{display:grid;grid-template-columns:minmax(140px,max-content) 1fr;gap:4px 16px;margin:0 0 12px;font-size:13.5px}
+.fields dt{color:var(--muted)} .fields dd{margin:0}
+.fields dd.null{color:var(--muted);font-style:italic}
+h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+ul.find{margin:0;padding-left:18px}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
+.welcome{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px 32px;margin-top:24px;box-shadow:var(--shadow)}
+.welcome h2{font-family:var(--serif);margin:0 0 10px}
+.welcome ol{padding-left:20px;margin:0 0 18px} .welcome li{margin:4px 0}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,94vw);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,20,20,.35)}
+.dlg-h{padding:18px 22px 8px;font-family:var(--serif);font-size:21px;font-weight:600}
+.dlg-b{padding:6px 22px 8px;max-height:70vh;overflow:auto}
+.dlg-f{padding:12px 22px 18px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);margin-top:8px}
+label.f{display:block;margin:12px 0 4px;font-weight:500;font-size:13px}
+.hint{color:var(--muted);font-size:12px;margin-top:3px}
+.in{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px}
+textarea.in{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px} .row>*{flex:1}
+.drop{position:relative}
+.results{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);max-height:260px;overflow:auto;display:none}
+.results.show{display:block}
+.res{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.res:hover{background:var(--accent-soft)}
+.res small{color:var(--muted)}
+.chipin{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px}
+.chipin input{border:0;background:none;outline:none;flex:1;min-width:140px;padding:2px 4px}
+pre.log{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;white-space:pre-wrap;max-height:260px;overflow:auto}
+.run{border-bottom:1px solid var(--line);padding:8px 0}
+.ok{color:var(--good)} .err{color:var(--bad)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);min-width:200px;padding:4px;display:none;z-index:10}
+.menu-pop.show{display:block}
+.menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer}
+.menu-pop button:hover{background:var(--chip)}
+/* accessibility + mobile */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:8px;z-index:100;font-weight:600}
+.skip:focus{top:10px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.title-btn{all:unset;cursor:pointer;display:inline}
+.title-btn:hover{color:var(--accent)}
+.title-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+h2.title{font-family:var(--serif);font-size:17.5px;font-weight:600;line-height:1.3;margin:0}
+.h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;font-family:var(--sans);font-weight:600}
+details.sec{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+details.sec>summary{cursor:pointer;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:6px 0;list-style-position:inside}
+.score small{font-size:9px;font-weight:500}
+.topbar{display:none}
+.textsize{display:flex;gap:4px;align-items:center;padding:8px 4px 0;color:var(--muted);font-size:12px}
+.textsize button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:2px 8px;cursor:pointer;color:var(--ink)}
+.navhint{font-size:11.5px;color:var(--muted);padding:0 10px 4px;line-height:1.35}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)} main{padding:16px;min-width:0}
+  .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px}
+  .topbar .brand{padding:0;font-size:18px;flex:1}
+  aside{position:fixed;inset:0 25% 0 0;height:100vh;z-index:60;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.3);min-width:250px}
+  aside.open{transform:none}
+  .scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50}
+  .scrim.show{display:block}
+  .tabs{overflow-x:auto;max-width:100%} .tab{white-space:nowrap}
+  .card{padding:14px} .card-actions .btn{padding:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
+  .spin{border-top-color:var(--accent);border-right-color:var(--accent)}}
+@media (prefers-contrast:more){:root{--muted:#3d444b;--line:#9aa0a6} .card,.panel{border-width:2px} .pill{outline:1px solid currentColor}}
+</style>
+<link rel="stylesheet" href="/static/tools.css?v=__VERSION__">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar"><button class="btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sidenav" onclick="openNav(true)">☰</button>
+  <div class="brand">Paper Watch</div></div>
+<div class="scrim" id="scrim" onclick="openNav(false)"></div>
+<div class="app">
+  <aside id="sidenav" aria-label="Main navigation">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2"/><circle cx="12" cy="10" r="3"/><path d="m14.2 12.2 2.3 2.3"/></svg>
+      Paper Watch
+    </div>
+    <button class="navitem" data-w="all" onclick="selectWatch('all')"><span class="grow">All papers</span><span id="allBadge"></span></button>
+    <div class="sect" id="watchesHead">Watches</div>
+    <div class="navhint">A watch checks the journals you choose, on a schedule.</div>
+    <div id="watchList"></div>
+    <button class="navitem" onclick="openWatchDlg()" style="color:var(--accent)"><span aria-hidden="true">＋</span> <span class="grow">New watch</span></button>
+    <div class="sect">Tools</div>
+    <button class="navitem" data-v="research" onclick="showView('research')"><span aria-hidden="true">◉</span> <span class="grow">My research</span></button>
+    <button class="navitem" data-v="import" onclick="showView('import')"><span aria-hidden="true">⇪</span> <span class="grow">Import my PDFs</span></button>
+    <button class="navitem" data-v="search" onclick="showView('search')"><span aria-hidden="true">⌕</span> <span class="grow">Search all journals</span></button>
+    <button class="navitem" data-v="map" onclick="showView('map')"><span aria-hidden="true">◎</span> <span class="grow">Citation map</span></button>
+    <button class="navitem" data-v="write" onclick="showView('write')"><span aria-hidden="true">✎</span> <span class="grow">Writing studio</span></button>
+    <button class="navitem" data-v="reports" onclick="showView('reports')"><span aria-hidden="true">▤</span> <span class="grow">Reports</span></button>
+    <div class="side-foot">
+      <button class="btn ghost small" onclick="openSettings()"><span aria-hidden="true">⚙</span> Settings</button>
+      <div class="textsize" role="group" aria-label="Text size">Text size
+        <button onclick="textSize(-1)" aria-label="Smaller text">A−</button><button onclick="textSize(0)" aria-label="Reset text size">A</button><button onclick="textSize(1)" aria-label="Larger text">A+</button></div>
+      <button class="navitem credit-link" data-v="about" onclick="showView('about')"><span class="grow">About &amp; credits<br><small>Version __VERSION__ · by Arun V T</small></span></button>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<!-- Watch editor -->
+<dialog id="watchDlg">
+  <form method="dialog" onsubmit="return false">
+  <div class="dlg-h" id="watchDlgTitle">New watch</div>
+  <div class="dlg-b">
+    <label class="f">Name</label>
+    <input class="in" id="wName" placeholder="e.g. My topic – journal alerts">
+    <label class="f">Journals</label>
+    <div class="drop">
+      <input class="in" id="jSearch" placeholder="Type a journal name and press Enter…" autocomplete="off">
+      <div class="results" id="jResults"></div>
+    </div>
+    <div class="chips" id="jChips"></div>
+    <label class="f">Topic keywords <span class="hint">(optional)</span></label>
+    <input class="in" id="wKeywords" placeholder="comma-separated phrases, e.g. heat transfer, phase change, microchannel">
+    <div class="hint">Used to filter out unrelated papers from broad journals, together with your <b>My research</b> description. With neither, every new paper is kept.</div>
+    <label class="f">What should the summary focus on?</label>
+    <textarea class="in" id="wRequest" placeholder="e.g. Summarise the methods, the conditions studied and the key findings, with numbers where the paper gives them."></textarea>
+    <label class="f">Details to extract from each paper</label>
+    <div class="chipin" id="fChips"><input id="fInput" placeholder="Type a detail and press Enter (e.g. method, sample size, test conditions)"></div>
+    <div class="row">
+      <div><label class="f">Check</label>
+        <select class="in" id="wFreq" onchange="syncFreq()"><option value="daily">Every day</option><option value="weekly">Every week</option><option value="manual">Only when I click Run</option></select></div>
+      <div id="wDayBox"><label class="f">On</label>
+        <select class="in" id="wDay"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></div>
+      <div id="wTimeBox"><label class="f">At</label><input class="in" type="time" id="wTime" value="07:00"></div>
+    </div>
+    <div class="row">
+      <div><label class="f">Relevance cut-off: <b id="wScoreVal">6</b>/10</label>
+        <input type="range" id="wScore" min="0" max="10" step="1" value="6" style="width:100%" oninput="wScoreVal.textContent=this.value">
+        <div class="hint">0 keeps everything. Used when keywords, a focus or My research are set.</div></div>
+      <div><label class="f">Publication years <span class="hint">(optional)</span></label>
+        <div class="row" style="align-items:center"><input class="in" id="wYFrom" inputmode="numeric" placeholder="from e.g. 2015" maxlength="4">
+          <span style="flex:none">–</span><input class="in" id="wYTo" inputmode="numeric" placeholder="to (blank = now)" maxlength="4"></div>
+        <div class="hint">With a start year, the first check collects every paper published in these years; later checks add only new ones.</div></div>
+      <div><label class="f">Without years, first check looks back</label>
+        <select class="in" id="wLook"><option value="7">1 week</option><option value="30" selected>1 month</option><option value="90">3 months</option><option value="180">6 months</option></select></div>
+    </div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn danger" id="wDelete" style="margin-right:auto" onclick="deleteWatch()">Delete</button>
+    <button class="btn" onclick="watchDlg.close()">Cancel</button>
+    <button class="btn primary" onclick="saveWatch()">Save</button>
+  </div>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog id="setDlg">
+  <form method="dialog" onsubmit="return false">
+  <div class="dlg-h">Settings</div>
+  <div class="dlg-b">
+    <fieldset class="opt roles"><legend class="f" style="margin-top:4px">This computer is used for</legend>
+      <label><input type="radio" name="s_role" value="all"> <b>Everything</b> <span class="hint">— finds, downloads and reads papers with AI</span></label>
+      <label><input type="radio" name="s_role" value="downloader"> <b>Finding &amp; downloading only</b> <span class="hint">— e.g. the institute computer; no AI is used here</span></label>
+      <label><input type="radio" name="s_role" value="reader"> <b>Reading &amp; writing with AI</b> <span class="hint">— e.g. your home computer with Ollama; no journal downloading</span></label>
+    </fieldset>
+    <div id="roleDl" class="roleopt" style="display:none">
+      <fieldset class="opt"><legend class="f">Which papers should this computer download?</legend>
+        <label><input type="radio" name="s_dl_source" value="ai"> <b>Only the papers my AI computer chose</b> <span class="hint">(recommended)
+          — the AI computer finds and judges new papers and sends a download request; this computer finds each one in its
+          PDF library or downloads it</span></label>
+        <label><input type="radio" name="s_dl_source" value="keywords"> <b>Find papers here with my keywords</b> <span class="hint">— without
+          AI, so papers that only mention your words get in too</span></label>
+      </fieldset>
+      <div class="hint" id="reqStatusDl"></div>
+      <button type="button" class="btn small" id="reqRunBtn" onclick="runRequests()">Download requested papers now</button>
+    </div>
+    <div id="roleRd" class="roleopt" style="display:none">
+      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_reader_finds"> Look for new papers here
+        and let the AI choose them (recommended)</label>
+      <div class="hint">The papers the AI chooses go into a <b>download request</b> for the institute computer: in the sync folder, and as
+        <code>_Papers for the institute to download.csv</code> in your PDF library (to carry by USB or email).</div>
+      <div class="hint" id="reqStatusRd"></div>
+      <button type="button" class="btn small" onclick="writeRequests()">Write the download request now</button>
+    </div>
+    <label class="f">Your email</label><input class="in" id="s_email" placeholder="used for Crossref & Unpaywall polite access">
+    <div id="aiBox">
+    <label class="f">AI model</label>
+    <select class="in" id="s_backend" onchange="syncBackend()"><option value="ollama">Ollama on this computer (free, runs locally)</option><option value="anthropic">Claude (Anthropic API, paid)</option><option value="openai">Other OpenAI-compatible server</option></select>
+    <div id="olBox">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:2"><label class="f">Ollama address</label><input class="in" id="s_ollama_url" placeholder="http://localhost:11434"></div>
+        <div style="flex:none"><button class="btn" onclick="loadOllamaModels(true)">Find models</button></div>
+      </div>
+      <div class="row">
+        <div><label class="f">Model for reading &amp; writing</label><select class="in" id="s_ollama_model"></select></div>
+        <div><label class="f">Model for quick screening</label><select class="in" id="s_ollama_screen_model"></select></div>
+      </div>
+      <label class="f">Model for writing <span class="hint">(writing studio, report synthesis, style learning, checklist)</span></label>
+      <select class="in" id="s_ollama_write_model"></select>
+      <div class="hint">A bigger model writes better but is slower — fine here, since writing is one job at a time. Bulk reading keeps the fast model.</div>
+      <div class="row" style="align-items:flex-end">
+        <div><label class="f">Context window</label>
+          <select class="in" id="s_ollama_ctx"><option value="8192">8k tokens — short papers only</option><option value="16384">16k tokens</option>
+            <option value="32768">32k tokens — a whole paper (recommended)</option><option value="65536">64k tokens — needs a lot of memory</option></select></div>
+        <div style="flex:none"><button class="btn" onclick="testOllama()">Test</button></div>
+      </div>
+      <div class="hint" id="olStatus">Install Ollama from ollama.com, then e.g. <code>ollama pull qwen2.5:14b</code>. Bigger models read better but need more memory.</div>
+    </div>
+    <div id="anthBox">
+      <label class="f">Anthropic API key</label><input class="in" id="s_anthropic_api_key" type="password" placeholder="sk-ant-…">
+    </div>
+    <div id="oaBox">
+      <label class="f">Base URL</label><input class="in" id="s_base_url" placeholder="http://localhost:11434/v1">
+      <label class="f">API key</label><input class="in" id="s_openai_api_key" type="password" placeholder="(blank for Ollama)">
+    </div>
+    <div class="row" id="cloudModels">
+      <div><label class="f">Reading model</label><input class="in" id="s_model"></div>
+      <div><label class="f">Screening model</label><input class="in" id="s_screen_model"></div>
+      <div><label class="f">Writing model <span class="hint">(blank = reading model)</span></label><input class="in" id="s_write_model"></div>
+    </div>
+    </div>
+    <div class="theme" style="margin-top:16px"><b>Sync between two computers</b>
+      <div class="hint" style="margin:4px 0 8px">Point both computers at the same folder — a USB drive, or a Google Drive / OneDrive / Dropbox folder.
+        Papers, PDFs, summaries, watches and your research checklist are merged both ways; nothing is overwritten.</div>
+      <div id="cloudPick" class="cloudpick"></div>
+      <div class="row" style="align-items:center">
+        <input class="in" id="s_sync_folder" aria-label="Sync folder" placeholder="e.g. E:\PaperWatchSync  or  G:\My Drive\PaperWatchSync">
+        <button class="btn win-only" style="flex:none" onclick="pickSyncFolder()">Choose…</button></div>
+      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_auto_sync"> Sync automatically (at start-up, after every check, every 30 minutes)</label>
+      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_auto_process"> On the AI computer, read newly synced papers automatically</label>
+      <div class="row" style="align-items:center;margin-top:6px"><button class="btn small" style="flex:none" onclick="saveSettings().then(syncNow)">Save &amp; sync now</button>
+        <span class="hint" id="syncStatus"></span></div>
+    </div>
+    <div class="theme pc-only" style="margin-top:16px" id="phoneBox"><b>Phone access</b>
+      <div class="hint" style="margin:4px 0 8px">Use Paper Watch from your Android phone (or any phone/tablet): check journals, pause or stop a check,
+        read summaries, open PDFs. The phone needs this PIN once.</div>
+      <div class="row" style="align-items:flex-end">
+        <div><label class="f" for="phonePin">Phone PIN <span class="hint" id="pinState"></span></label>
+          <input class="in" id="phonePin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="at least 6 digits"></div>
+        <button class="btn small" style="flex:none" onclick="setPhonePin()">Set PIN</button></div>
+      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="phoneOn" onchange="togglePhone(this.checked)"> Let my phone connect</label>
+      <div id="phoneInfo"></div>
+    </div>
+    <div class="theme remote-only" style="margin-top:16px"><b>Phone access</b>
+      <div class="hint">You are using Paper Watch from your phone. Phone access, the PIN and the QR code are set up on the PC.</div></div>
+    <label class="f">Elsevier API key <span class="hint">(ScienceDirect PDFs)</span></label>
+    <input class="in" id="s_elsevier_api_key" type="password">
+    <div class="hint">Free from dev.elsevier.com. Only works from your institute network.</div>
+    <label class="f">Wiley TDM token <span class="hint">(optional)</span></label>
+    <input class="in" id="s_wiley_tdm_token" type="password">
+    <div class="theme" style="margin-top:16px" id="guardBox"><b>Safe downloading</b>
+      <div class="hint" style="margin:4px 0 8px">Publishers can block a whole institute when they see many papers downloaded quickly.
+        Every download (scheduled checks, Check now, download lists, papers added from search) goes through these limits.
+        Papers held back are not lost: they wait and are downloaded at the next check or the next day.</div>
+      <div class="row" style="align-items:flex-end">
+        <div><label class="f" for="s_dl_gap">Seconds between papers from one publisher</label><input class="in" id="s_dl_gap" type="number" min="5" step="5"></div>
+        <div><label class="f" for="s_dl_batch">Papers per batch</label><input class="in" id="s_dl_batch" type="number" min="1"></div>
+        <div><label class="f" for="s_dl_rest">Rest after each batch (min)</label><input class="in" id="s_dl_rest" type="number" min="0"></div></div>
+      <div class="row" style="align-items:flex-end">
+        <div><label class="f" for="s_dl_per_publisher">Papers per publisher per day</label><input class="in" id="s_dl_per_publisher" type="number" min="1"></div>
+        <div><label class="f" for="s_dl_per_day">Papers per day in total</label><input class="in" id="s_dl_per_day" type="number" min="1"></div>
+        <div><label class="f" for="s_dl_cooldown">If a publisher pushes back, leave it for (h)</label><input class="in" id="s_dl_cooldown" type="number" min="1"></div></div>
+      <div class="hint">A random extra of up to half the gap is added each time, so downloads don't arrive like clockwork.
+        “Pushes back” means the publisher answers <i>too many requests</i> or shows a robot check (captcha).</div>
+      <div id="guardStatus" class="hint" style="margin-top:8px"></div>
+    </div>
+    <div class="row">
+      <div><label class="f">Pause between downloads (s)</label><input class="in" id="s_download_delay" type="number" min="1"></div>
+      <div><label class="f">Max text per paper (chars)</label><input class="in" id="s_max_chars" type="number" min="5000" step="5000"></div>
+    </div>
+    <div class="desk-block">
+      <label class="f" for="s_window_mode">How Paper Watch opens on this computer</label>
+      <select class="in" id="s_window_mode">
+        <option value="auto">Its own window (recommended)</option>
+        <option value="app">An Edge or Chrome app window</option>
+      </select>
+      <div class="hint" id="windowHint">Its own window uses the web component built into the system (WebView2 on Windows, WebKit on a Mac), so no browser is involved.
+        Choose Edge/Chrome only if the window misbehaves. Takes effect the next time the window opens.</div>
+    </div>
+    <label class="f">PDF library folder</label>
+    <input class="in" id="s_library_folder" placeholder="blank = data/library inside the app folder, e.g. D:\Papers">
+    <div class="hint">Every downloaded PDF is saved here as <code>Firstauthor_et al.(year)_Title.pdf</code>.</div>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_library_subfolders"> One sub-folder per watch</label>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_watch_downloads"> Pick up PDFs I download in my browser</label>
+    <div class="hint">For papers the app could not download: when a matching PDF appears in your Downloads folder, it is moved into the library and read. Other files are never touched.</div>
+    <input class="in" id="s_downloads_folder" aria-label="Downloads folder" placeholder="blank = your Downloads folder">
+    <button class="btn small" onclick="organiseLibrary()">Move existing PDFs into this folder now</button>
+    <button class="btn small desk-only" onclick="openPdfFolder()">Open PDF folder</button>
+    <label class="f">Ranking: weight on recent studies <b id="wrv"></b>% · on Q1 journals <b id="wqv"></b>%</label>
+    <div class="row"><input type="range" id="s_weight_recency" aria-label="Weight on recent studies, percent" min="0" max="60" oninput="wrv.textContent=this.value">
+      <input type="range" id="s_weight_q1" aria-label="Weight on Q1 journals, percent" min="0" max="60" oninput="wqv.textContent=this.value"></div>
+    <div class="hint">Used by "Best match" sorting and search. The rest of the score is relevance.</div>
+    <label class="f">Journal quartiles (SCImago)</label>
+    <div id="qStatus" class="hint">…</div>
+    <div class="row" style="margin-top:6px"><button class="btn small" style="flex:none" onclick="quartileDownload()">Download automatically</button>
+      <label class="btn small" style="flex:none">Upload SCImago CSV<input type="file" accept=".csv,text/csv" hidden onchange="quartileUpload(this)"></label></div>
+    <div class="hint">If the automatic download is blocked: open scimagojr.com/journalrank.php, click "Download data", and upload that file.</div>
+  </div>
+  <div class="dlg-f"><span class="hint" style="margin-right:auto">Problems? See <button type="button" class="linkbtn" style="color:var(--accent);font:inherit"
+      onclick="setDlg.close(); showView('about'); setTimeout(() => document.getElementById('contact')?.scrollIntoView(), 300)">About → Contact</button></span>
+    <button class="btn" onclick="setDlg.close()">Cancel</button><button class="btn primary" onclick="saveSettings()">Save</button></div>
+  </form>
+</dialog>
+
+<!-- Run history -->
+<dialog id="runDlg"><div class="dlg-h">Run history</div><div class="dlg-b" id="runBody"></div>
+  <div class="dlg-f"><button class="btn" onclick="runDlg.close()">Close</button></div></dialog>
+
+<input type="file" id="upFile" accept="application/pdf" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Opened by double-clicking the file instead of through the running app → explain how to start it.
+if (location.protocol === "file:") {
+  document.addEventListener("DOMContentLoaded", () => {
+    document.body.innerHTML = `<div style="max-width:640px;margin:60px auto;padding:28px 32px;background:#fffdf9;border:1px solid #e3ded4;border-radius:14px;font:16px/1.6 system-ui,sans-serif;color:#1d2328">
+      <h1 style="font-family:Georgia,serif;margin-top:0">Start Paper Watch first</h1>
+      <p>This page was opened as a file, so nothing can work yet. Paper Watch runs as a small program on your computer:</p>
+      <ol><li>Open the <b>paper_agent</b> folder.</li>
+      <li>Double-click <b>start_windows.bat</b> (Windows) or run <b>./start_linux_mac.sh</b> (Linux/Mac).</li>
+      <li>Leave the black window that opens running. Your browser opens <b>http://localhost:5055</b> by itself — use that page.</li></ol></div>`;
+  });
+}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (url, opt = {}) => {
+  const r = await fetch(url, {headers: {"Content-Type": "application/json"}, ...opt,
+    body: opt.body && typeof opt.body !== "string" && !(opt.body instanceof FormData) ? JSON.stringify(opt.body) : opt.body});
+  if (r.status === 401 && !url.startsWith("/api/phone/login")) { location.href = "/phone"; throw new Error("Enter the PIN"); }
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+};
+const toast = (m, ms = 2600) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms); };
+// Never fail silently: show unexpected errors instead of doing nothing.
+window.addEventListener("error", e => toast("Something went wrong: " + (e.message || "unknown error"), 7000));
+window.addEventListener("unhandledrejection", e => toast("Something went wrong: " + String(e.reason && e.reason.message || e.reason).slice(0, 160), 7000));
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+let ROLE = "all";
+let watches = [], current = "all", filter = "all", q = "", papers = [], editing = null, jSel = [], fSel = [], sortBy = "new";
+try { current = localStorage.getItem("pw_current") || "all"; } catch (e) {}
+
+// ---------------------------------------------------------------- sidebar
+async function loadWatches() {
+  watches = await api("/api/watches");
+  if (current !== "all" && !watches.find(w => w.id == current)) current = "all";
+  const total = watches.reduce((a, w) => a + w.unread, 0);
+  $("#allBadge").innerHTML = total ? `<span class="badge">${total}</span>` : "";
+  $("#watchList").innerHTML = watches.map(w => `
+    <button class="navitem ${current == w.id ? "active" : ""}" data-w="${w.id}" onclick="selectWatch(${w.id})">
+      ${w.running ? '<span class="spin"></span>' : ""}<span class="grow">${esc(w.name)}</span>
+      ${w.unread ? `<span class="badge">${w.unread}</span>` : ""}</button>`).join("") ||
+    `<div class="hint" style="padding:4px 10px">No watches yet</div>`;
+  document.querySelectorAll(".navitem[data-w=all]").forEach(b => b.classList.toggle("active", current === "all"));
+}
+
+function selectWatch(id) {
+  view = "library"; current = id; filter = "all"; q = "";
+  try { localStorage.setItem("pw_current", id); } catch (e) {}
+  render();
+}
+
+// ---------------------------------------------------------------- main view
+function schedText(w) {
+  if (w.freq === "manual") return "Manual only";
+  return (w.freq === "weekly" ? `Every ${DAYS[w.weekday]}` : "Daily") + ` at ${w.at_time}`;
+}
+const fmt = s => s ? new Date(s).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "—";
+
+async function render() {
+  await loadWatches();
+  markNav();
+  if (view !== "library") return renderTool(view);
+  const main = $("#main");
+  if (!watches.length) {
+    main.innerHTML = `<div class="head"><div><h1>Welcome to Paper Watch</h1>
+      <div class="sub">Follows your journals, downloads new papers through your institute's access, and reads each one against your own research.
+      Keep the app running on a computer on the institute network.</div></div></div>`;
+    injectSetup();
+    return;
+  }
+  const w = watches.find(x => x.id == current);
+  const head = w ? `
+    <div class="head">
+      <div><h1>${esc(w.name)}</h1>
+        <div class="sub"><span>${schedText(w)}</span><span>Last checked: ${w.last_checked || "never"}</span>
+          ${w.next_run ? `<span>Next: ${fmt(w.next_run)}</span>` : ""}<span>${w.count} papers</span></div>
+        <div class="chips">${(w.journals || []).map(j => `<span class="chip">${esc(j.name)}</span>`).join("")}
+          ${w.keywords ? `<span class="chip" title="topic filter">🔎 ${esc(w.keywords)}</span>` : ""}
+          ${w.import_folder ? `<span class="chip" title="New PDFs in this folder are imported at each check">📁 ${esc(w.import_folder)}</span>` : ""}</div></div>
+      <div class="actions">
+        ${w.running ? runButtons(w)
+          : ROLE === "reader"
+          ? `<button class="btn primary" onclick="runNow(${w.id})" title="Screens and reads papers that arrived through sync">✎ Read new papers</button>`
+          : `<button class="btn primary" onclick="runNow(${w.id})">↻ Check now</button>`}
+        <button class="btn" onclick="openWatchDlg(${w.id})">Edit</button>
+        <div class="menu"><button class="btn" aria-label="More actions" aria-haspopup="true" aria-expanded="false" onclick="toggleMenu(event)">⋯</button>
+          <div class="menu-pop">
+            <button onclick="location.href='/api/export.csv?watch=${w.id}'">Export to CSV (Excel)</button>
+            <button onclick="markAll(${w.id})">Mark all as read</button>
+            <button onclick="showRuns(${w.id})">Run history</button>
+            <button onclick="recheckDlg(${w.id})">Re-check relevance…</button>
+            <button onclick="dlistDlg(${w.id})">Download list (CSV)…</button>
+            <button onclick="runNow(${w.id}, true)">Re-summarise all papers</button>
+          </div></div>
+      </div>
+    </div>
+    ${w.running ? `<div class="progress${w.state === "paused" ? " paused" : ""}" role="status">${progressHtml(w.state, w.progress)}</div>` : ""}`
+  : `<div class="head"><div><h1>All papers</h1><div class="sub">${watches.length} watches</div></div>
+       <div class="actions"><button class="btn" onclick="location.href='/api/export.csv'">Export to CSV</button></div></div>`;
+
+  const tabs = [["all","All"],["unread","Unread"],["starred","Starred"],["nopdf","Needs PDF"],["filtered","Filtered out"]];
+  main.innerHTML = head + `
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Show">${tabs.map(([k, l]) => `<button class="tab ${filter === k ? "active" : ""}" aria-pressed="${filter === k}" title="${TAB_HELP[k]}" onclick="setFilter('${k}')">${l}</button>`).join("")}</div>
+      <select class="in" id="sortSel" aria-label="Sort papers" style="width:auto" onchange="sortBy=this.value;loadPapers()"><option value="new">Newest first</option><option value="best">Best match (relevance + recent + Q1)</option></select>
+      <input class="search" id="q" aria-label="Search your papers" placeholder="Search titles, summaries, extracted details…  ( / )" value="${esc(q)}">
+    </div>
+    <div id="list"></div>`;
+  $("#q").addEventListener("input", debounce(e => { q = e.target.value; loadPapers(); }, 300));
+  $("#sortSel").value = sortBy;
+  injectSetup();
+  loadPapers();
+}
+
+function setFilter(f) { filter = f; document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.getAttribute("onclick").includes(`'${f}'`))); loadPapers(); }
+
+async function loadPapers() {
+  const p = new URLSearchParams({filter, q, sort: sortBy});
+  if (current !== "all") p.set("watch", current);
+  papers = await api("/api/papers?" + p);
+  const list = $("#list");
+  if (!list) return;
+  if (!papers.length) {
+    const w = watches.find(x => x.id == current);
+    list.innerHTML = `<div class="empty">${q ? "No papers match your search." :
+      filter !== "all" ? "Nothing here." : w && !w.last_checked ? "Not checked yet. Click <b>Check now</b> to run the first search." : "No papers yet."}</div>`;
+    if (filter === "nopdf") injectMissingPanel();
+    return;
+  }
+  list.innerHTML = papers.map(card).join("");
+  if (filter === "nopdf") injectMissingPanel();
+}
+
+function access(p) {
+  const e = p.extraction || {};
+  if (p.status === "filtered") return `<span class="pill wait">Filtered out</span><button class="btn small" style="margin-left:6px" onclick="keepPaper(${p.id})" title="Bring it back into the list; it is downloaded at the next check">Keep anyway</button>`;
+  if (p.has_pdf) return `<span class="pill full">PDF</span>` + (e._text_source === "full text" ? `<span class="pill full">Summarised from full text</span>` : "");
+  if (p.status === "no_pdf" || p.status === "summarized_abstract") return `<span class="pill none">No PDF access</span>` + (e.summary ? `<span class="pill abs">Abstract only</span>` : "");
+  return `<span class="pill wait">Pending</span>`;
+}
+function screenPill(p) {
+  return p.score == null && p.status !== "filtered" && !p.starred && !p.source_file && ROLE !== "downloader" && typeof AI_SET !== "undefined" && AI_SET
+    ? `<span class="pill wait" title="The AI hasn't judged this paper's relevance yet. It will at the next check, or use ⋯ → Re-check relevance.">Not screened yet</span>` : "";
+}
+async function keepPaper(id) {
+  await api(`/api/papers/${id}/keep`, {method: "POST"});
+  toast("Kept — it is back in the list and will be downloaded at the next check");
+  loadPapers(); loadWatches();
+}
+function recheckDlg(wid) {
+  const w = watches.find(x => x.id === wid);
+  dlg("recheckDlg", `<form method="dialog" onsubmit="return false"><div class="dlg-h">Re-check relevance</div><div class="dlg-b">
+    <p>The AI judges each paper in <b>${esc(w.name)}</b> against this watch's keywords and request and against <b>My research</b>,
+      and drops papers scoring below your minimum (<b>${w.min_score}</b>/10). Starred, imported and kept papers are never dropped,
+      and dropped papers stay under <b>Filtered out</b>, where you can keep any of them.</p>
+    <p class="hint">Papers that pass and haven't been read yet are read afterwards. To make the selection stricter or looser,
+      change the minimum relevance in <b>Edit</b> first. On a computer without a working AI model, the watch's keywords decide instead.</p>
+  </div><div class="dlg-f">
+    <button class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+    <button class="btn" onclick="recheck(${wid}, false)">Only papers not screened yet</button>
+    <button class="btn primary" onclick="recheck(${wid}, true)">Re-check all papers</button></div></form>`, "min(620px,95vw)");
+}
+async function recheck(wid, all) {
+  $("#recheckDlg").close();
+  try {
+    const r = await runJob("Checking relevance", api(`/api/watches/${wid}/rescreen`, {method: "POST", body: {all}}));
+    toast(`${r.after} relevant papers (was ${r.before}); ${r.filtered} filtered out` + (r.mode === "keywords" ? " using your keywords (no AI model here)" : ""), 7000);
+  } catch (e) { let m = ""; try { m = JSON.parse(e.message).msg; } catch (x) {} if (m) toast(m, 6000); }
+  loadPapers(); loadWatches();
+}
+
+function card(p) {
+  const e = p.extraction || {}, f = e.fields || {};
+  const rr = (p.extraction || {}).research_relevance;
+  if (rr && rr.score != null) p.score = rr.score;
+  const sc = p.score == null ? "" : `<div class="score ${p.score >= 7 ? "hi" : p.score >= 4 ? "mid" : ""}" role="img" aria-label="Relevance ${Math.round(p.score)} out of 10" title="Relevance ${rr ? "to your research" : "to this watch"}: ${Math.round(p.score)} out of 10">${Math.round(p.score)}<small>/10</small></div>`;
+  const au = (p.authors || []);
+  const auTxt = au.slice(0, 3).join(", ") + (au.length > 3 ? ` +${au.length - 3}` : "");
+  const fieldRows = Object.entries(f).map(([k, v]) => {
+    const val = v == null || v === "" ? null : typeof v === "object" ? JSON.stringify(v) : v;
+    return `<dt>${esc(k)}</dt><dd class="${val == null ? "null" : ""}">${val == null ? "not reported" : esc(val)}</dd>`;
+  }).join("");
+  return `<div class="card ${p.is_read ? "" : "unread"}" id="p${p.id}">
+    <div class="card-top"><input type="checkbox" class="sel" aria-label="Select for report, writing or map: ${esc(p.title)}" ${SEL.has(p.id) ? "checked" : ""} onchange="toggleSel(${p.id}, this.checked)">${sc}
+      <div style="flex:1;min-width:0">
+        <h2 class="title"><button class="title-btn" aria-expanded="false" aria-controls="d${p.id}" onclick="toggle(${p.id})">${esc(p.title)}</button></h2>
+        <div class="meta">${p.is_read ? "" : '<span class="sr-only">Unread. </span>'}${esc(p.journal)} · ${esc(p.pub_date)}${auTxt ? " · " + esc(auTxt) : ""}</div>
+      </div>
+      <button class="star ${p.starred ? "on" : ""}" aria-label="Star this paper" aria-pressed="${!!p.starred}" title="Star" onclick="star(${p.id}, this)">${p.starred ? "★" : "☆"}</button>
+    </div>
+    <div style="margin-top:8px">${p.quartile ? `<span class="pill q${p.quartile === "Q1" ? "1" : ""}" title="SCImago best quartile">${p.quartile}</span>` : ""}${access(p)}${screenPill(p)}</div>
+    ${rr && rr.how ? `<div class="rel"><b>How it relates to your study:</b> ${esc(rr.how)}${(rr.use_for || []).length ? `<div class="keys">${rr.use_for.map(u => `<span class="key">${esc(u)}</span>`).join("")}</div>` : ""}</div>` : ""}
+    <p class="summary clamp">${e.summary ? esc(e.summary) : p.abstract ? `<span style="color:var(--muted)">${esc(p.abstract)}</span>` : `<span style="color:var(--muted)">${ROLE === "downloader" ? "Not read yet — it will be read on your AI computer after syncing." : "No summary yet."}</span>`}</p>
+    <div class="details" id="d${p.id}">
+      <div class="card-actions" style="margin-top:0">
+        <button class="btn small primary" onclick="researchSummary(${p.id})">${p.research_summary ? "Regenerate research summary" : "Research summary"}</button>
+        ${p.has_pdf ? `<a class="btn small" href="/pdf/${p.id}" target="_blank" title="${esc(p.pdf_name)}">Open PDF</a>` : ""}
+        ${p.doi ? `<a class="btn small" href="https://doi.org/${esc(p.doi)}" target="_blank">Publisher page ↗</a>` : ""}
+        <button class="btn small" onclick="upload(${p.id})">Upload PDF</button>
+        <button class="btn small" onclick="resum(${p.id})">Re-summarise</button>
+        <button class="btn small ghost" onclick="markUnread(${p.id})">Mark unread</button>
+      </div>
+      ${checklistHtml(p)}
+      <div class="rs" id="rs${p.id}">${p.research_summary ? `<details class="sec" open><summary>Research summary</summary><div class="md">${md(p.research_summary)}</div></details>` : ""}</div>
+      ${fieldRows || (e.key_findings || []).length || e.methods ? `<details class="sec" open><summary>Extracted details</summary>
+        ${fieldRows ? `<dl class="fields">${fieldRows}</dl>` : ""}
+        ${(e.key_findings || []).length ? `<h3 class="h4">Key findings</h3><ul class="find">${e.key_findings.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${e.methods ? `<h3 class="h4">Methods</h3><div>${esc(e.methods)}</div>` : ""}
+        ${e.limitations ? `<h3 class="h4">Limitations</h3><div>${esc(e.limitations)}</div>` : ""}</details>` : ""}
+      ${p.note ? `<div class="note">Note: ${esc(p.note)}</div>` : ""}
+    </div>
+  </div>`;
+}
+
+async function toggle(id) {
+  const el = $("#p" + id); el.classList.toggle("open");
+  el.querySelector(".title-btn")?.setAttribute("aria-expanded", el.classList.contains("open"));
+  const p = papers.find(x => x.id === id);
+  if (p && !p.is_read) { p.is_read = 1; el.classList.remove("unread"); await api(`/api/papers/${id}`, {method: "PATCH", body: {is_read: 1}}); loadWatches(); }
+}
+async function markUnread(id) { await api(`/api/papers/${id}`, {method: "PATCH", body: {is_read: 0}}); $("#p" + id).classList.add("unread"); papers.find(x => x.id === id).is_read = 0; loadWatches(); }
+async function star(id, b) { const on = !b.classList.contains("on"); b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on); await api(`/api/papers/${id}`, {method: "PATCH", body: {starred: on}}); }
+async function markAll(wid) { await api("/api/papers/mark_read", {method: "POST", body: {watch: wid}}); render(); }
+async function resum(id) { await api(`/api/papers/${id}/resummarize`, {method: "POST"}); toast("Re-summarising… refresh in a minute"); }
+function upload(id) {
+  const inp = $("#upFile"); inp.value = "";
+  inp.onchange = async () => {
+    const fd = new FormData(); fd.append("file", inp.files[0]);
+    const r = await fetch(`/api/papers/${id}/upload`, {method: "POST", body: fd});
+    toast(r.ok ? "PDF attached — summarising from full text" : "Upload failed: not a PDF?");
+    if (r.ok) setTimeout(loadPapers, 1500);
+  };
+  inp.click();
+}
+async function runNow(id, resummarize = false) {
+  if (resummarize && !confirm("Re-read and re-summarise every paper in this watch? This uses API credits.")) return;
+  const r = await api(`/api/watches/${id}/run`, {method: "POST", body: {resummarize}});
+  toast(r.ok ? (resummarize ? "Re-summarising started" : "Checking journals…") : r.msg);
+  setTimeout(render, 600);
+}
+function runButtons(w) {
+  if (w.state === "stopping") return `<button class="btn" disabled>Stopping…</button>`;
+  return (w.state === "paused"
+      ? `<button class="btn primary" onclick="runControl(${w.id}, 'resume')">▶ Resume</button>`
+      : `<button class="btn" onclick="runControl(${w.id}, 'pause')" title="Pauses after the current step; nothing is lost">❚❚ Pause</button>`)
+    + `<button class="btn" onclick="runControl(${w.id}, 'stop')" title="Stops after the current step. Check now later carries on where it left off.">■ Stop</button>`;
+}
+function progressHtml(state, msg) {
+  if (state === "paused") return (msg || "").startsWith("Paused")
+    ? `<span aria-hidden="true">❚❚</span>${esc(msg)}`
+    : `<span class="spin"></span>Pausing after the current step: ${esc(msg || "")}`;
+  if (state === "stopping") return `<span class="spin"></span>Stopping after the current step…`;
+  return `<span class="spin"></span>${esc(msg || "Working…")}`;
+}
+async function runControl(id, action) {
+  const r = await api(`/api/watches/${id}/control`, {method: "POST", body: {action}});
+  if (!r.ok) { toast(r.msg || "The check has already finished"); render(); return; }
+  toast(action === "pause" ? "Pausing after the current step (a paper being read by the AI finishes first)"
+      : action === "resume" ? "Resumed"
+      : "Stopping after the current step. Click Check now later to carry on where it left off.", 6000);
+  render();
+}
+async function showRuns(id) {
+  const runs = await api(`/api/watches/${id}/runs`);
+  $("#runBody").innerHTML = runs.length ? runs.map(r => `<div class="run">
+      <b class="${r.status === "ok" ? "ok" : r.status === "error" ? "err" : ""}">${esc(r.status === "stopped" ? "stopped by you" : r.status)}</b> · ${fmt(r.started)} · ${r.found} found, ${r.added} new
+      <details><summary class="hint" style="cursor:pointer">Log</summary><pre class="log">${esc(r.log)}</pre></details></div>`).join("")
+    : `<div class="empty">No runs yet.</div>`;
+  $("#runDlg").showModal();
+}
+function toggleMenu(e) {
+  e.stopPropagation();
+  const btn = e.currentTarget || e.target, pop = btn.nextElementSibling, on = !pop.classList.contains("show");
+  pop.classList.toggle("show", on); btn.setAttribute("aria-expanded", on);
+  if (on) pop.querySelector("button")?.focus();
+}
+document.addEventListener("click", () => document.querySelectorAll(".menu-pop.show").forEach(m => m.classList.remove("show")));
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+// ---------------------------------------------------------------- watch editor
+function openWatchDlg(id) {
+  const w = id ? watches.find(x => x.id === id) : null; editing = w ? w.id : null;
+  $("#watchDlgTitle").textContent = w ? "Edit watch" : "New watch";
+  $("#wName").value = w?.name || ""; $("#wKeywords").value = w?.keywords || ""; $("#wRequest").value = w?.request || "";
+  $("#wFreq").value = w?.freq || "daily"; $("#wDay").value = w?.weekday ?? 0; $("#wTime").value = w?.at_time || "07:00";
+  $("#wScore").value = w?.min_score ?? 6; $("#wScoreVal").textContent = $("#wScore").value; $("#wLook").value = String(w?.lookback_days || 30); $("#wYFrom").value = w?.year_from || ""; $("#wYTo").value = w?.year_to || "";
+  $("#wDelete").style.display = w ? "" : "none";
+  jSel = [...(w?.journals || [])]; fSel = [...(w?.fields || [])];
+  drawJ(); drawF(); syncFreq(); $("#jSearch").value = ""; $("#jResults").classList.remove("show");
+  $("#watchDlg").showModal();
+}
+function syncFreq() { const f = $("#wFreq").value; $("#wDayBox").style.display = f === "weekly" ? "" : "none"; $("#wTimeBox").style.display = f === "manual" ? "none" : ""; }
+function drawJ() { $("#jChips").innerHTML = jSel.map((j, i) => `<span class="chip">${esc(j.name)} <small style="color:var(--muted)">${esc(j.issn)}</small><button onclick="jSel.splice(${i},1);drawJ()">×</button></span>`).join(""); }
+function drawF() {
+  const box = $("#fChips"), inp = $("#fInput");
+  box.querySelectorAll(".chip").forEach(c => c.remove());
+  fSel.forEach((f, i) => { const s = document.createElement("span"); s.className = "chip"; s.innerHTML = `${esc(f)}<button onclick="fSel.splice(${i},1);drawF()">×</button>`; box.insertBefore(s, inp); });
+}
+$("#fInput").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === ",") && e.target.value.trim()) { e.preventDefault(); e.target.value.split(",").map(s => s.trim()).filter(Boolean).forEach(s => fSel.push(s)); e.target.value = ""; drawF(); }
+  else if (e.key === "Backspace" && !e.target.value && fSel.length) { fSel.pop(); drawF(); }
+});
+const searchJ = async () => {
+  const v = $("#jSearch").value.trim(), box = $("#jResults");
+  if (v.length < 3) { box.classList.remove("show"); return; }
+  box.innerHTML = `<div class="res"><small>Searching…</small></div>`; box.classList.add("show");
+  try {
+    const rs = await api("/api/journals/search?q=" + encodeURIComponent(v));
+    box.innerHTML = rs.length ? rs.map((j, i) => `<div class="res" data-i="${i}"><div>${esc(j.name)}</div><small>${esc(j.publisher)} · ISSN ${esc(j.issns.join(", "))}</small></div>`).join("") : `<div class="res"><small>No journals found</small></div>`;
+    box.querySelectorAll(".res[data-i]").forEach(el => el.onclick = () => { const j = rs[el.dataset.i]; if (!jSel.find(x => x.issn === j.issn)) jSel.push({name: j.name, issn: j.issn, publisher: j.publisher}); drawJ(); box.classList.remove("show"); $("#jSearch").value = ""; });
+  } catch (e) { box.innerHTML = `<div class="res"><small>Search failed — check the internet connection</small></div>`; }
+};
+$("#jSearch").addEventListener("input", debounce(searchJ, 450));
+$("#jSearch").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); searchJ(); } });
+
+async function saveWatch() {
+  if ($("#fInput").value.trim()) { fSel.push($("#fInput").value.trim()); $("#fInput").value = ""; }
+  const body = {name: $("#wName").value.trim(), journals: jSel, keywords: $("#wKeywords").value.trim(), request: $("#wRequest").value.trim(),
+    fields: fSel, freq: $("#wFreq").value, weekday: +$("#wDay").value, at_time: $("#wTime").value, min_score: +$("#wScore").value,
+    lookback_days: +$("#wLook").value, year_from: $("#wYFrom").value.trim(), year_to: $("#wYTo").value.trim(), active: 1};
+  for (const k of ["year_from", "year_to"]) if (body[k] && !/^(19|20)\d\d$/.test(body[k])) return toast("Years must be 4 digits, e.g. 2015");
+  if (!body.name) return toast("Give the watch a name");
+  if (!body.journals.length && !editing) return toast("Add at least one journal (or use Import PDFs for your own collection)");
+  const w = await api(editing ? `/api/watches/${editing}` : "/api/watches", {method: editing ? "PUT" : "POST", body});
+  $("#watchDlg").close();
+  if (!editing) { toast("Watch created — click Check now to run it"); return selectWatch(w.id); }
+  render();
+}
+async function deleteWatch() {
+  if (!confirm("Delete this watch and all its stored papers? Downloaded PDFs stay in the data folder.")) return;
+  await api(`/api/watches/${editing}`, {method: "DELETE"}); $("#watchDlg").close(); current = "all"; render();
+}
+
+// ---------------------------------------------------------------- settings
+const SKEYS = ["email","backend","anthropic_api_key","model","screen_model","base_url","openai_api_key","elsevier_api_key","wiley_tdm_token","download_delay","max_chars","library_folder","weight_recency","weight_q1","ollama_url","ollama_ctx","sync_folder","write_model","downloads_folder", "dl_gap", "dl_batch", "dl_rest", "dl_per_publisher", "dl_per_day", "dl_cooldown", "window_mode"];
+const SBOOL = ["library_subfolders", "auto_sync", "auto_process", "watch_downloads", "reader_finds"];
+async function openSettings() {
+  const dlg = $("#setDlg");
+  if (!dlg.open) dlg.showModal();                     // open first, then fill in — never fail silently
+  try {
+    const s = await api("/api/settings");
+    SKEYS.forEach(k => { const el = $("#s_" + k); if (el) el.value = s[k] ?? ""; });
+    if (s._library_default) $("#s_library_folder").placeholder = `blank = ${s._library_default}`;
+    syncBackend();
+    SBOOL.forEach(k => $("#s_" + k).checked = !!s[k]);
+    const r = document.querySelector(`input[name=s_role][value="${s.role || "all"}"]`); if (r) r.checked = true;
+    const ds = document.querySelector(`input[name=s_dl_source][value="${s.dl_source || "ai"}"]`); if (ds) ds.checked = true;
+    document.querySelectorAll("input[name=s_role]").forEach(x => x.onchange = syncBackend);
+    OLL = {model: s.ollama_model, screen: s.ollama_screen_model, write: s.ollama_write_model};
+    setModelOptions([]); syncBackend(); if (s.backend === "ollama") loadOllamaModels(false);
+    showSyncStatus(); showCloudFolders(); if (!REMOTE) showPhone(); showGuard(); showWindowHint();
+    wrv.textContent = s.weight_recency ?? ""; wqv.textContent = s.weight_q1 ?? "";
+  } catch (e) {
+    toast("Could not load settings: " + (e.message || e).toString().slice(0, 140));
+  }
+  try { await showQuartiles(); } catch (e) { $("#qStatus").textContent = "Journal ranking status unavailable."; }
+}
+function syncBackend() {
+  const b = $("#s_backend").value, role = (document.querySelector("input[name=s_role]:checked") || {}).value;
+  $("#aiBox").style.display = role === "downloader" ? "none" : "";
+  $("#roleDl").style.display = role === "downloader" ? "" : "none";
+  $("#roleRd").style.display = role === "reader" ? "" : "none";
+  if (role === "downloader" || role === "reader") showRequests(role);
+  $("#anthBox").style.display = b === "anthropic" ? "" : "none";
+  $("#oaBox").style.display = b === "openai" ? "" : "none";
+  $("#olBox").style.display = b === "ollama" ? "" : "none";
+  $("#cloudModels").style.display = b === "ollama" ? "none" : "";
+}
+async function saveSettings() {
+  const body = {}; SKEYS.forEach(k => body[k] = $("#s_" + k).value);
+  SBOOL.forEach(k => body[k] = $("#s_" + k).checked ? 1 : 0);
+  body.role = (document.querySelector("input[name=s_role]:checked") || {}).value || "all";
+  body.dl_source = (document.querySelector("input[name=s_dl_source]:checked") || {}).value || "ai";
+  body.ollama_model = $("#s_ollama_model").value; body.ollama_screen_model = $("#s_ollama_screen_model").value;
+  body.ollama_write_model = $("#s_ollama_write_model").value;
+  await api("/api/settings", {method: "PUT", body}); $("#setDlg").close(); toast("Settings saved");
+  if (typeof refreshRole === "function") refreshRole();
+}
+
+// ---------------------------------------------------------------- live refresh
+let wasRunning = false;
+setInterval(async () => {
+  try {
+    const st = await api("/api/status");
+    const running = Object.keys(st.running).length > 0;
+    if (running) {
+      const w = watches.find(x => x.id == current);
+      const prog = document.querySelector(".progress");
+      const stt = (st.states || {})[current] || null;
+      if (view !== "library") loadWatches();                         // don't redraw a form someone is typing in
+      else if (w && st.running[w.id] && (!prog || stt !== w.state)) render();   // run just started, or paused/resumed
+      else if (w && st.running[w.id]) { prog.innerHTML = progressHtml(stt, st.running[w.id]); if (stt !== "paused") { loadWatches(); loadPapers(); } }
+      else loadWatches();
+    } else if (wasRunning) { if (view === "library") render(); else loadWatches(); }   // run finished
+    wasRunning = running;
+  } catch (e) {}
+}, 4000);
+
+window.addEventListener("DOMContentLoaded", render);
+// If the app was updated while this page (or an old app window) was open, say so.
+const PAGE_VERSION = "__VERSION__";
+fetch("/api/version").then(r => r.ok ? r.json() : {version: "old"}).then(v => {
+  if (v.version !== PAGE_VERSION) {
+    const b = document.createElement("div");
+    b.className = "verbar"; b.setAttribute("role", "alert");
+    b.innerHTML = v.version === "old"
+      ? "An older Paper Watch is still running. Close every Paper Watch window, start the new version again, then reload this page."
+      : "Paper Watch was updated. <button onclick='location.reload()'>Reload page</button>";
+    document.body.prepend(b);
+  }
+}).catch(() => {
+  const b = document.createElement("div");
+  b.className = "verbar"; b.setAttribute("role", "alert");
+  b.textContent = "Can't reach the Paper Watch program. Is its black window still open? Start it with start_windows.bat, then reload this page.";
+  document.body.prepend(b);
+});
+</script>
+<script src="/static/tools.js?v=__VERSION__"></script>
+</body>
+</html>
